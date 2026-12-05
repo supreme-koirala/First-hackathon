@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <meta name="robots" content="noindex, nofollow">
-  <!-- Neutral title on purpose: the app presents itself as an ordinary calculator. -->
   <title>Calculator</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='5' width='20' height='7' rx='2' fill='%23777'/%3E%3Ccircle cx='10' cy='18' r='2.6' fill='%23ff9f0a'/%3E%3Ccircle cx='16' cy='18' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='22' cy='18' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='10' cy='25' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='16' cy='25' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='22' cy='25' r='2.6' fill='%23ff9f0a'/%3E%3C/svg%3E">
 
-  <!-- Bootstrap 5.3.8 (official CDN). The calculator's own look lives in style.css and does not depend on it. -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="style.css" rel="stylesheet">
 </head>
@@ -21,9 +19,6 @@
 
   <main id="app">
 
-    <!-- =====================================================================
-         VIEW 1 — INITIAL SETUP (shown only until setup has been completed)
-         ===================================================================== -->
     <section id="view-setup" class="view settings-view d-none" data-bs-theme="light" aria-labelledby="setupTitle">
       <div class="settings-container">
         <header class="text-center mb-4">
@@ -52,9 +47,6 @@
       </div>
     </section>
 
-    <!-- =====================================================================
-         VIEW 2 — NORMAL CALCULATOR (the only thing a bystander ever sees)
-         ===================================================================== -->
     <section id="view-calculator" class="view calc-view d-none" aria-label="Calculator">
       <div class="calculator">
         <div id="calcDisplay" class="calc-display" role="status" aria-live="polite">
@@ -93,10 +85,6 @@
       </div>
     </section>
 
-    <!-- =====================================================================
-         VIEW 3 — HIDDEN CONFIGURATION / SAFETY INTERFACE
-         Reachable only by typing the Configuration Code + "=".
-         ===================================================================== -->
     <section id="view-config" class="view settings-view d-none" data-bs-theme="light" aria-labelledby="configTitle">
       <header class="config-header sticky-top">
         <div class="settings-container d-flex align-items-center justify-content-between gap-2 py-2">
@@ -121,7 +109,6 @@
             <div class="tab-pane fade" id="cfgPaneMessage" role="tabpanel"></div>
             <div class="tab-pane fade" id="cfgPaneCodes" role="tabpanel"></div>
 
-            <!-- Safety tools: timer, helplines, location, manual send, activity -->
             <div class="tab-pane fade" id="cfgPaneSafety" role="tabpanel">
 
               <div id="backendNotice" class="alert alert-warning small" role="note"></div>
@@ -231,10 +218,6 @@
     </section>
 
   </main>
-
-  <!-- =======================================================================
-       TEMPLATES — cloned by script.js into the setup form and the config tabs
-       ======================================================================= -->
 
   <template id="tpl-section-contacts">
     <div class="card settings-card mb-4" data-section="contacts">
