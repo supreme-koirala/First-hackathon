@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <meta name="robots" content="noindex, nofollow">
-
   <title>Calculator</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='5' width='20' height='7' rx='2' fill='%23777'/%3E%3Ccircle cx='10' cy='18' r='2.6' fill='%23ff9f0a'/%3E%3Ccircle cx='16' cy='18' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='22' cy='18' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='10' cy='25' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='16' cy='25' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='22' cy='25' r='2.6' fill='%23ff9f0a'/%3E%3C/svg%3E">
 
@@ -263,40 +262,40 @@
   <template id="tpl-section-services">
     <div class="card settings-card mb-4" data-section="services">
       <div class="card-body">
-        <h2 class="h5 card-title">Emergency hotlines</h2>
+        <h2 class="h5 card-title">Emergency services</h2>
         <p class="text-body-secondary small">
-          Already filled in with Nepal's nationwide numbers. They are stored apart from your trusted contacts. Change them if the numbers in your area are different.
+          Pre-filled with Nepal's national numbers. These are kept separate from your trusted contacts. Edit them if your local numbers differ.
         </p>
         <div class="vstack gap-3">
           <div>
-            <label class="form-label" data-for="police">Police <span class="text-body-secondary small">(default in Nepal: 100)</span></label>
+            <label class="form-label" data-for="police">Police <span class="text-body-secondary small">(Nepal default 100)</span></label>
             <div class="input-group has-validation">
               <input type="tel" inputmode="tel" class="form-control" data-id="police" data-service="police" autocomplete="off" required>
-              <a class="btn btn-outline-success" data-role="call-link" aria-label="Dial the Police">Call</a>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Police">Call</a>
               <div class="invalid-feedback"></div>
             </div>
           </div>
           <div>
-            <label class="form-label" data-for="ambulance">Ambulance <span class="text-body-secondary small">(default in Nepal: 102)</span></label>
+            <label class="form-label" data-for="ambulance">Ambulance <span class="text-body-secondary small">(Nepal default 102)</span></label>
             <div class="input-group has-validation">
               <input type="tel" inputmode="tel" class="form-control" data-id="ambulance" data-service="ambulance" autocomplete="off" required>
-              <a class="btn btn-outline-success" data-role="call-link" aria-label="Dial an Ambulance">Call</a>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Ambulance">Call</a>
               <div class="invalid-feedback"></div>
             </div>
           </div>
           <div>
-            <label class="form-label" data-for="womenHelpline">Women's Helpline <span class="text-body-secondary small">(default in Nepal: 1145)</span></label>
+            <label class="form-label" data-for="womenHelpline">Women's Helpline <span class="text-body-secondary small">(Nepal default 1145)</span></label>
             <div class="input-group has-validation">
               <input type="tel" inputmode="tel" class="form-control" data-id="womenHelpline" data-service="womenHelpline" autocomplete="off" required>
-              <a class="btn btn-outline-success" data-role="call-link" aria-label="Dial the Women's Helpline">Call</a>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Women's Helpline">Call</a>
               <div class="invalid-feedback"></div>
             </div>
           </div>
           <div>
-            <label class="form-label" data-for="childHelpline">Child Helpline <span class="text-body-secondary small">(default in Nepal: 1098)</span></label>
+            <label class="form-label" data-for="childHelpline">Child Helpline <span class="text-body-secondary small">(Nepal default 1098)</span></label>
             <div class="input-group has-validation">
               <input type="tel" inputmode="tel" class="form-control" data-id="childHelpline" data-service="childHelpline" autocomplete="off" required>
-              <a class="btn btn-outline-success" data-role="call-link" aria-label="Dial the Child Helpline">Call</a>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Child Helpline">Call</a>
               <div class="invalid-feedback"></div>
             </div>
           </div>
@@ -308,15 +307,15 @@
   <template id="tpl-section-message">
     <div class="card settings-card mb-4" data-section="message">
       <div class="card-body">
-        <h2 class="h5 card-title">Alert text</h2>
-        <label class="form-label" data-for="message">Text delivered to the people you trust</label>
+        <h2 class="h5 card-title">Emergency message</h2>
+        <label class="form-label" data-for="message">Message sent to your trusted contacts</label>
         <textarea class="form-control" rows="4" maxlength="500" data-id="message" data-field="message"
-                  placeholder="I require urgent help. Please get in touch with me and check where I am." required></textarea>
+                  placeholder="I need emergency assistance. Please contact me and check my location." required></textarea>
         <div class="invalid-feedback"></div>
         <div class="form-text">
-          Whenever an alert fires, a link to a map showing your live GPS coordinates is attached for you, provided location access has been granted.
+          When an alert runs, a map link with your current GPS position is appended automatically if location permission is available.
         </div>
-        <button type="button" class="btn btn-link btn-sm px-0 mt-1" data-action="use-sample-message">Insert the recommended text</button>
+        <button type="button" class="btn btn-link btn-sm px-0 mt-1" data-action="use-sample-message">Use the suggested message</button>
       </div>
     </div>
   </template>
@@ -324,38 +323,38 @@
   <template id="tpl-section-codes">
     <div class="card settings-card mb-4" data-section="codes">
       <div class="card-body">
-        <h2 class="h5 card-title">Hidden codes</h2>
+        <h2 class="h5 card-title">Secret codes</h2>
         <p class="text-body-secondary small" data-role="codes-hint"></p>
         <div class="row g-4">
           <div class="col-12 col-md-6">
-            <h3 class="h6">Alert Trigger Code</h3>
-            <p class="small text-body-secondary">Enter it in the calculator, then hit <strong>=</strong> to raise an alert without any sign. Nothing about the calculator changes.</p>
+            <h3 class="h6">Emergency Activation Code</h3>
+            <p class="small text-body-secondary">Type it on the calculator and press <strong>=</strong> to silently start an alert. The calculator stays unchanged.</p>
             <label class="form-label small mb-1" data-for="emergencyCode">Code</label>
             <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input mb-2" data-id="emergencyCode" data-field="emergencyCode" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
             <div class="invalid-feedback"></div>
-            <label class="form-label small mb-1" data-for="emergencyCodeConfirm">Re-enter code</label>
+            <label class="form-label small mb-1" data-for="emergencyCodeConfirm">Confirm code</label>
             <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input" data-id="emergencyCodeConfirm" data-field="emergencyCodeConfirm" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
             <div class="invalid-feedback"></div>
           </div>
           <div class="col-12 col-md-6">
-            <h3 class="h6">Settings Code</h3>
-            <p class="small text-body-secondary">Enter it and hit <strong>=</strong> to reach this concealed settings page. It will never raise an alert.</p>
+            <h3 class="h6">Configuration Code</h3>
+            <p class="small text-body-secondary">Type it and press <strong>=</strong> to open this hidden settings screen. It never triggers an alert.</p>
             <label class="form-label small mb-1" data-for="configCode">Code</label>
             <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input mb-2" data-id="configCode" data-field="configCode" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
             <div class="invalid-feedback"></div>
-            <label class="form-label small mb-1" data-for="configCodeConfirm">Re-enter code</label>
+            <label class="form-label small mb-1" data-for="configCodeConfirm">Confirm code</label>
             <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input" data-id="configCodeConfirm" data-field="configCodeConfirm" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
             <div class="invalid-feedback"></div>
           </div>
         </div>
         <div class="form-check mt-3">
           <input class="form-check-input" type="checkbox" data-id="showCodes" data-action="toggle-codes">
-          <label class="form-check-label" data-for="showCodes">Reveal codes</label>
+          <label class="form-check-label" data-for="showCodes">Show codes</label>
         </div>
         <ul class="small text-body-secondary mt-3 mb-0 ps-3">
-          <li>Digits only, between 6 and 12 of them.</li>
-          <li>The codes cannot match each other, and should avoid easy guesses (such as 111111 or 123456).</li>
-          <li>Choose codes that you are unlikely to key in during ordinary math.</li>
+          <li>Numbers only, 6 to 12 digits.</li>
+          <li>The two codes must be different, and not obvious (like 111111 or 123456).</li>
+          <li>Pick codes you will not type by accident in everyday calculations.</li>
         </ul>
       </div>
     </div>
