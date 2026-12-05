@@ -1,30 +1,19 @@
-/* ==========================================================================
-   Calc-U-Later — style.css
-   1. Design tokens        4. Settings screens (setup + configuration)
-   2. Base / view handling 5. Check-in timer
-   3. Calculator           6. Accessibility / motion preferences
-   ========================================================================== */
-
-/* ---------- 1. Design tokens ---------- */
 :root {
-  --calc-bg: #000;
-  --calc-display-fg: #fff;
+  --calc-bg:
+  --calc-display-fg:
 
-  /* Spec: white numerical keys, grey function keys, orange operator keys.
-     Prefer the classic dark-grey digit look? Set --key-digit-bg: #333 and --key-digit-fg: #fff. */
-  --key-digit-bg: #f2f2f7;
-  --key-digit-fg: #111;
-  --key-fn-bg: #a5a5a5;
-  --key-fn-fg: #000;
-  --key-op-bg: #ff9f0a;
-  --key-op-fg: #fff;
+  --key-digit-bg:
+  --key-digit-fg:
+  --key-fn-bg:
+  --key-fn-fg:
+  --key-op-bg:
+  --key-op-fg:
 
   --key-gap: clamp(10px, 3.2vw, 16px);
-  --settings-bg: #f2f4f8;
-  --settings-border: #e3e7ee;
+  --settings-bg:
+  --settings-border:
 }
 
-/* ---------- 2. Base / view handling ---------- */
 html, body { height: 100%; }
 
 body {
@@ -36,7 +25,7 @@ body {
 
 body.is-calculator { background: var(--calc-bg); }
 
-.view { min-height: 100dvh; }
+.view { smallest-height: 100dvh; }
 .view-enter { animation: viewIn 0.28s ease both; }
 
 @keyframes viewIn {
@@ -44,7 +33,6 @@ body.is-calculator { background: var(--calc-bg); }
   to   { opacity: 1; transform: none; }
 }
 
-/* ---------- 3. Calculator (fully custom; independent of Bootstrap) ---------- */
 .calc-view {
   display: flex;
   align-items: center;
@@ -55,13 +43,13 @@ body.is-calculator { background: var(--calc-bg); }
 
 .calculator {
   width: 100%;
-  max-width: 420px;
+  largest-width: 420px;
   height: 100dvh;
-  max-height: 900px;
+  largest-height: 900px;
   display: flex;
   flex-direction: column;
   padding: 12px var(--key-gap) calc(var(--key-gap) + env(safe-area-inset-bottom));
-  padding-top: max(12px, env(safe-area-inset-top));
+  padding-top: largest(12px, env(safe-area-inset-top));
   background: var(--calc-bg);
   color: var(--calc-display-fg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -71,7 +59,7 @@ body.is-calculator { background: var(--calc-bg); }
 
 .calc-display {
   flex: 1 1 auto;
-  min-height: 0;
+  smallest-height: 0;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -118,7 +106,6 @@ body.is-calculator { background: var(--calc-bg); }
 .calc-key--fn    { background: var(--key-fn-bg);    color: var(--key-fn-fg); }
 .calc-key--op    { background: var(--key-op-bg);    color: var(--key-op-fg); font-size: clamp(1.9rem, 8.6vw, 2.6rem); }
 
-/* The wide "0" key stretches to the row height set by its neighbours */
 .calc-key--zero {
   grid-column: span 2;
   aspect-ratio: auto;
@@ -127,40 +114,37 @@ body.is-calculator { background: var(--calc-bg); }
   border-radius: 999px;
 }
 
-/* Wide screens: present the calculator like a phone-sized card */
-@media (min-width: 520px) {
-  body.is-calculator { background: #111113; }
+@media (smallest-width: 520px) {
+  body.is-calculator { background:
   .calculator {
-    height: min(calc(100dvh - 48px), 860px);
+    height: smallest(calc(100dvh - 48px), 860px);
     border-radius: 36px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px #232326;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px
   }
 }
 
-/* Short screens (landscape phones): fixed compact key height so nothing overflows */
-@media (max-height: 640px) {
+@media (largest-height: 640px) {
   .calc-key { aspect-ratio: auto; height: 52px; font-size: 1.5rem; }
   .calc-key--op { font-size: 1.8rem; }
   .calc-output { font-size: clamp(2.4rem, 11vw, 3.4rem); }
 }
-@media (max-height: 480px) {
+@media (largest-height: 480px) {
   .calc-key { height: 42px; font-size: 1.25rem; }
   .calc-keys { gap: 8px; }
 }
 
-/* ---------- 4. Settings screens (setup + configuration) ---------- */
 .settings-view {
   background: var(--settings-bg);
-  color: #1c1f26;
+  color:
 }
 
 .settings-container {
   width: 100%;
-  max-width: 760px;
+  largest-width: 760px;
   margin: 0 auto;
   padding: 1.25rem 1rem 2rem;
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-left: largest(1rem, env(safe-area-inset-left));
+  padding-right: largest(1rem, env(safe-area-inset-right));
 }
 
 .brand-mark {
@@ -169,8 +153,8 @@ body.is-calculator { background: var(--calc-bg); }
   display: grid;
   place-items: center;
   border-radius: 16px;
-  background: #111;
-  color: #ff9f0a;
+  background:
+  color:
 }
 
 .settings-card {
@@ -179,7 +163,7 @@ body.is-calculator { background: var(--calc-bg); }
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.05);
 }
 
-.contact-row { background: #f8f9fc; }
+.contact-row { background:
 
 .code-input {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -187,15 +171,15 @@ body.is-calculator { background: var(--calc-bg); }
 }
 
 .config-header {
-  background: #fff;
+  background:
   border-bottom: 1px solid var(--settings-border);
   padding-top: env(safe-area-inset-top);
-  z-index: 1020;
+  additional-index: 1020;
 }
 
 .settings-tabs {
   flex-wrap: nowrap;
-  overflow-x: auto;
+  overflow-element: auto;
   gap: 0.25rem;
   padding-bottom: 0.25rem;
   scrollbar-width: none;
@@ -212,18 +196,12 @@ body.is-calculator { background: var(--calc-bg); }
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--settings-border);
-  z-index: 1010;
+  additional-index: 1010;
 }
-
-/* Keep touch targets comfortable on phones */
-.settings-view .btn { min-height: 44px; }
-.settings-view .btn-sm { min-height: 36px; }
-.settings-view .form-control, .settings-view .form-select { min-height: 44px; font-size: 1rem; }
-
-/* Call links that are not usable yet */
+.settings-view .btn { smallest-height: 44px; }
+.settings-view .btn-sm { smallest-height: 36px; }
+.settings-view .form-control, .settings-view .form-select { smallest-height: 44px; font-size: 1rem; }
 a.btn.disabled { pointer-events: none; opacity: 0.45; }
-
-/* ---------- 5. Check-in timer ---------- */
 .timer-readout {
   font-size: clamp(2.6rem, 12vw, 3.6rem);
   font-weight: 600;
@@ -231,8 +209,6 @@ a.btn.disabled { pointer-events: none; opacity: 0.45; }
   margin-bottom: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
-
-/* ---------- 6. Accessibility / motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
   .view-enter { animation: none; }
   .calc-key { transition: none; }
