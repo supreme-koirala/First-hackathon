@@ -1,38 +1,10 @@
-/* ==========================================================================
-   Calc-U-Later — script.js  (vanilla JavaScript, no frameworks)
-
-   SECTIONS
-    1. Constants & settings          8. Calculator input / rendering
-    2. Application state             9. Emergency workflow (silent)
-    3. Small helpers                10. Notification service (backend-ready)
-    4. Storage layer                11. Setup + configuration forms
-    5. Secret-code vault (hashing)  12. Safety tools (timer, helplines, log)
-    6. Validation rules             13. Views & app start-up
-    7. Safe expression evaluator
-
-   THE TWO-CODE SYSTEM (the heart of the app)
-     • Emergency Activation Code + "="  → emergency workflow runs in the background.
-                                          The calculator stays visible and unchanged.
-     • Configuration Code + "="         → hidden settings screen opens. No alert is sent.
-     The codes are validated to be different and are never interchangeable.
-
-   PRIVACY NOTES
-     • Nothing in this file writes secret codes, contacts or coordinates to the console.
-     • localStorage is a PROTOTYPE store. It is not encrypted. Codes are kept only as
-       salted hashes; contacts and the message are stored as readable JSON.
-   ========================================================================== */
-
 'use strict';
-
-/* ==========================================================================
-   1. CONSTANTS & SETTINGS
-   ========================================================================== */
 
 const APP = Object.freeze({
   STORAGE_KEY: 'calculater.config.v1',
   ACTIVITY_KEY: 'calculater.activity.v1',
   TIMER_KEY: 'calculater.checkin.v1',
-  MIN_CODE_LENGTH: 6,            // short codes are easy to type by accident in a normal sum
+  MIN_CODE_LENGTH: 6,
   MAX_CODE_LENGTH: 12,
   MAX_CONTACTS: 10,
   MAX_DIGITS_PER_NUMBER: 15,
@@ -43,7 +15,6 @@ const APP = Object.freeze({
   SAMPLE_MESSAGE: 'I need emergency assistance. Please contact me and check my location.',
 });
 
-/** Emergency-service numbers (Nepal defaults). Kept separate from trusted contacts. */
 const EMERGENCY_SERVICES = Object.freeze([
   { key: 'police',        label: 'Police',           defaultNumber: '100'  },
   { key: 'ambulance',     label: 'Ambulance',        defaultNumber: '102'  },
@@ -51,39 +22,23 @@ const EMERGENCY_SERVICES = Object.freeze([
   { key: 'childHelpline', label: 'Child Helpline',   defaultNumber: '1098' },
 ]);
 
-/**
- * Notification backend settings.
- * A frontend-only page CANNOT silently send SMS/WhatsApp. To enable real delivery, run a
- * backend that is authorised to send messages and put its HTTPS endpoint here, e.g.
- *   backendUrl: 'https://api.example.com/v1/emergency-alerts'
- * The backend must authenticate the user itself (e.g. a session cookie). Never put API keys
- * for messaging providers in this file: everything here is visible to anyone using the page.
- */
 const NOTIFICATION_SETTINGS = {
   backendUrl: null,
   requestTimeoutMs: 8000,
 };
 
-/* ==========================================================================
-   2. APPLICATION STATE
-   ========================================================================== */
-
 const state = {
-  config: null,                  // saved configuration (or null before setup)
-  view: 'calculator',            // 'setup' | 'calculator' | 'config'
+  config: null,
+  view: 'calculator',
   calc: { expr: '', justEvaluated: false, error: false, overrideText: '', locked: false },
-  emergencyBusy: false,          // prevents overlapping alert runs
-  lastPrepared: null,            // last prepared alert payload (memory only, never persisted)
-  pendingPayload: null,          // alert waiting for the network to come back (memory only)
+  emergencyBusy: false,
+  lastPrepared: null,
+  pendingPayload: null,
   timer: { status: 'idle', endsAt: 0, durationMs: 0, autoAlert: true, autoAlertRan: false },
 };
 
 const timerHandles = { expiry: null, tick: null };
 let rowCounter = 0;
-
-/* ==========================================================================
-   3. SMALL HELPERS
-   ========================================================================== */
 
 const $  = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -92,7 +47,6 @@ function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-/** Tiny DOM builder. Uses textContent only, so user text can never become markup. */
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   Object.keys(props).forEach((key) => {
@@ -111,7 +65,6 @@ function fromHex(hex) {
   return out;
 }
 
-/** Strips spaces, dashes, dots and brackets; converts a leading 00 to +. */
 function normalizePhone(raw) {
   let s = String(raw || '').trim().replace(/[\s\-().]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
@@ -137,12 +90,6 @@ function hideAlert(selector) {
   node.textContent = '';
 }
 
-/* ==========================================================================
-   4. STORAGE LAYER
-   All persistence goes through `Store`, so it can later be swapped for secure
-   backend storage without touching the rest of the app.
-   ========================================================================== */
-
 const Store = {
   read(key) {
     try {
@@ -155,7 +102,7 @@ const Store = {
     catch (_) { return false; }
   },
   remove(key) {
-    try { window.localStorage.removeItem(key); } catch (_) { /* ignore */ }
+    try { window.localStorage.removeItem(key); } catch (_) {  }
   },
   loadConfig()   { return this.read(APP.STORAGE_KEY); },
   saveConfig(c)  { return this.write(APP.STORAGE_KEY, c); },
@@ -166,7 +113,6 @@ const Store = {
   clearTimer()   { this.remove(APP.TIMER_KEY); },
 };
 
-/** Activity log: records what the app did. Never stores coordinates, contacts or codes. */
 const ActivityLog = {
   add(entry) {
     const list = Store.loadActivity();
@@ -186,14 +132,6 @@ function isConfigComplete(cfg) {
     && typeof cfg.security.configHash === 'string');
 }
 
-/* ==========================================================================
-   5. SECRET-CODE VAULT
-   Codes are stored only as salted hashes (PBKDF2-SHA-256 where the browser offers
-   crypto.subtle, i.e. HTTPS/localhost; otherwise a weaker non-cryptographic fallback).
-   Short numeric codes can still be brute-forced by someone who copies the stored
-   data, so treat this as obfuscation for a prototype, not strong protection.
-   ========================================================================== */
-
 const CodeVault = {
   canUseSubtle() {
     return !!(window.crypto && window.crypto.subtle && window.isSecureContext !== false);
@@ -205,7 +143,7 @@ const CodeVault = {
     window.crypto.getRandomValues(bytes);
     return toHex(bytes);
   },
-  /** Returns a tagged hash string, or null when that hash kind is unavailable here. */
+
   async hash(code, saltHex, kind) {
     if (kind === 'p') {
       if (!this.canUseSubtle()) return null;
@@ -216,7 +154,7 @@ const CodeVault = {
     }
     return 'f:' + fallbackHash(saltHex + ':' + code);
   },
-  /** Length-checked, branch-free string comparison. */
+
   same(a, b) {
     if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
     let diff = 0;
@@ -225,7 +163,6 @@ const CodeVault = {
   },
 };
 
-/** cyrb53-style mixing, repeated. NOT cryptographically strong. Used only without crypto.subtle. */
 function fallbackHash(text) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let round = 0; round < 2000; round += 1) {
@@ -240,10 +177,6 @@ function fallbackHash(text) {
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
 
-/**
- * Hashes what was typed on the calculator once per stored hash kind and compares it with
- * both saved codes. Returns { emergency: boolean, config: boolean }.
- */
 async function identifyCode(entered) {
   const sec = state.config && state.config.security;
   if (!sec) return { emergency: false, config: false };
@@ -260,23 +193,17 @@ async function identifyCode(entered) {
   };
 }
 
-/** Emergency wins if both ever matched (corrupt data): the silent action is the safer failure. */
 const checkEmergencyCode     = (match) => match.emergency === true;
 const checkConfigurationCode = (match) => match.config === true && match.emergency !== true;
 
-/* ==========================================================================
-   6. VALIDATION RULES (pure functions)
-   ========================================================================== */
-
 function isWeakCode(code) {
-  if (/^(\d)\1+$/.test(code)) return true;                       // 000000, 777777
+  if (/^(\d)\1+$/.test(code)) return true;
   const d = Array.from(code, Number);
-  const ascending  = d.every((v, i) => i === 0 || v === (d[i - 1] + 1) % 10);   // 123456
-  const descending = d.every((v, i) => i === 0 || v === (d[i - 1] + 9) % 10);   // 654321
+  const ascending  = d.every((v, i) => i === 0 || v === (d[i - 1] + 1) % 10);
+  const descending = d.every((v, i) => i === 0 || v === (d[i - 1] + 9) % 10);
   return ascending || descending;
 }
 
-/** Returns an error message, or '' when the code format is acceptable. */
 function validateCodeFormat(code) {
   if (!/^\d+$/.test(code)) return 'Use numbers only.';
   if (code.length < APP.MIN_CODE_LENGTH) return 'Use at least ' + APP.MIN_CODE_LENGTH + ' digits.';
@@ -284,15 +211,6 @@ function validateCodeFormat(code) {
   if (isWeakCode(code)) return 'Too easy to guess. Avoid repeated or sequential digits.';
   return '';
 }
-
-/* ==========================================================================
-   7. SAFE EXPRESSION EVALUATOR  (no eval(), no Function())
-   Grammar:  expr   := term (("+"|"-") term)*
-             term   := unary (("*"|"/") unary)*
-             unary  := ("+"|"-") unary | number "%"*
-   "200+10%" behaves like a phone calculator (= 220): a trailing percent after + or -
-   is taken as a percentage of the left-hand value.
-   ========================================================================== */
 
 function tokenize(expr) {
   const tokens = [];
@@ -372,10 +290,6 @@ function evaluateExpression(expr) {
   return result;
 }
 
-/* ==========================================================================
-   8. CALCULATOR INPUT / RENDERING
-   ========================================================================== */
-
 function formatExpressionForDisplay(expr) {
   return expr
     .replace(/\d+\.?\d*/g, (m) => {
@@ -396,7 +310,6 @@ function renderCalculator() {
   fitDisplay();
 }
 
-/** Shrinks the font until the number fits the display width. */
 function fitDisplay() {
   const out = $('#calcOutput');
   const box = $('#calcDisplay');
@@ -424,7 +337,7 @@ function handleCalculatorInput(key) {
     if (c.error || c.overrideText) resetCalculator();
     else { c.justEvaluated = false; c.expr = c.expr.slice(0, -1); }
   } else if (key === '=') {
-    handleEquals();            // async: may detect a secret code
+    handleEquals();
     return;
   } else if (/^[0-9]$/.test(key)) {
     inputDigit(key);
@@ -438,7 +351,6 @@ function handleCalculatorInput(key) {
   renderCalculator();
 }
 
-/** Starts a fresh entry after a result/error, otherwise keeps the current one. */
 function beginFreshIfNeeded() {
   const c = state.calc;
   if (c.error || c.justEvaluated) {
@@ -472,11 +384,11 @@ function inputDecimal() {
 function inputOperator(op) {
   const c = state.calc;
   if (c.error || c.overrideText) { c.error = false; c.overrideText = ''; c.expr = ''; }
-  c.justEvaluated = false;                                  // keep the result and continue from it
+  c.justEvaluated = false;
   if (c.expr === '') { if (op === '-') c.expr = '-'; return; }
   if (c.expr === '-') return;
   if (c.expr.length >= APP.MAX_EXPRESSION_LENGTH) return;
-  if (/[+\-*/]$/.test(c.expr)) c.expr = c.expr.slice(0, -1) + op;   // replace the previous operator
+  if (/[+\-*/]$/.test(c.expr)) c.expr = c.expr.slice(0, -1) + op;
   else c.expr += op;
 }
 
@@ -487,11 +399,6 @@ function inputPercent() {
   if (/[0-9%]$/.test(c.expr) && c.expr.length < APP.MAX_EXPRESSION_LENGTH) c.expr += '%';
 }
 
-/**
- * "=" pressed. Order matters:
- *   1) digits-only entry of a valid code length → compare with the two saved codes (silently)
- *   2) otherwise evaluate it as an ordinary calculation
- */
 async function handleEquals() {
   const c = state.calc;
   const raw = c.expr;
@@ -500,13 +407,13 @@ async function handleEquals() {
       && raw.length >= APP.MIN_CODE_LENGTH && raw.length <= APP.MAX_CODE_LENGTH) {
     c.locked = true;
     let match = { emergency: false, config: false };
-    try { match = await identifyCode(raw); } catch (_) { /* treat as no match */ }
+    try { match = await identifyCode(raw); } catch (_) {  }
     c.locked = false;
 
     if (checkEmergencyCode(match)) {
-      resetCalculator();            // neutral display: the code is not left on screen
+      resetCalculator();
       renderCalculator();
-      activateEmergencyWorkflow('code');   // background only: no DOM updates
+      activateEmergencyWorkflow('code');
       return;
     }
     if (checkConfigurationCode(match)) {
@@ -517,8 +424,7 @@ async function handleEquals() {
     }
   }
 
-  // Ordinary calculation
-  let expr = raw.replace(/[+\-*/]+$/, '');                  // ignore dangling operators
+  let expr = raw.replace(/[+\-*/]+$/, '');
   if (expr === '' || expr === '-') return;
   try {
     const value = Number(evaluateExpression(expr).toPrecision(12));
@@ -556,13 +462,6 @@ function bindCalculatorEvents() {
   window.addEventListener('resize', fitDisplay);
 }
 
-/* ==========================================================================
-   9. EMERGENCY WORKFLOW — runs silently
-   This section must never touch the visible interface. It reads saved settings, asks
-   for GPS, prepares the message and hands it to the notification service. Outcomes go
-   only to the (hidden) activity log.
-   ========================================================================== */
-
 function getCurrentLocation() {
   return new Promise((resolve) => {
     if (!('geolocation' in navigator)) { resolve({ status: 'unsupported' }); return; }
@@ -570,7 +469,7 @@ function getCurrentLocation() {
 
     let settled = false;
     const finish = (result) => { if (!settled) { settled = true; clearTimeout(guard); resolve(result); } };
-    // Some browsers never call back while a permission prompt is ignored, so add our own guard.
+
     const guard = setTimeout(() => finish({ status: 'timeout' }), APP.GPS_TIMEOUT_MS + 2000);
 
     navigator.geolocation.getCurrentPosition(
@@ -593,7 +492,6 @@ function buildLocationLink(location) {
   return 'https://maps.google.com/?q=' + location.latitude.toFixed(6) + ',' + location.longitude.toFixed(6);
 }
 
-/** Builds the alert payload. Works with or without GPS. */
 function prepareEmergencyNotification(cfg, location, trigger) {
   const link = buildLocationLink(location);
   const fullMessage = link
@@ -613,10 +511,6 @@ function prepareEmergencyNotification(cfg, location, trigger) {
   };
 }
 
-/**
- * Starts the emergency workflow. Returns the activity-log entry when finished.
- * `trigger`: 'code' (secret code), 'timer' (check-in expired), 'timer-manual' (button in safety tools).
- */
 async function activateEmergencyWorkflow(trigger) {
   if (state.emergencyBusy || !state.config) return null;
   state.emergencyBusy = true;
@@ -625,7 +519,7 @@ async function activateEmergencyWorkflow(trigger) {
     const location = await getCurrentLocation();
     entry.gps = location.status;
     const payload = prepareEmergencyNotification(state.config, location, entry.trigger);
-    state.lastPrepared = payload;                       // memory only
+    state.lastPrepared = payload;
     const result = await NotificationService.send(payload);
     entry.delivery = result.status;
     if (result.status === 'offline' || result.status === 'network_error') state.pendingPayload = payload;
@@ -634,12 +528,11 @@ async function activateEmergencyWorkflow(trigger) {
   } finally {
     ActivityLog.add(entry);
     state.emergencyBusy = false;
-    if (state.view === 'config') { renderActivityLog(); renderManualSend(); }   // only inside the hidden screen
+    if (state.view === 'config') { renderActivityLog(); renderManualSend(); }
   }
   return entry;
 }
 
-/** If the device was offline, try once more when the connection returns. */
 async function retryPendingNotification() {
   if (!state.pendingPayload || state.emergencyBusy) return;
   const payload = state.pendingPayload;
@@ -650,22 +543,11 @@ async function retryPendingNotification() {
   if (state.view === 'config') renderActivityLog();
 }
 
-/* ==========================================================================
-   10. NOTIFICATION SERVICE  (clean seam for a future backend)
-   ========================================================================== */
-
 const NotificationService = {
   isConfigured() {
     return typeof NOTIFICATION_SETTINGS.backendUrl === 'string' && NOTIFICATION_SETTINGS.backendUrl.trim() !== '';
   },
 
-  /**
-   * Sends the alert payload to the backend. Result statuses:
-   *   'not_configured' – no backend: NOTHING was sent
-   *   'offline' / 'network_error' – nothing sent; may be retried
-   *   'rejected'  – backend answered with an error
-   *   'accepted'  – backend accepted the request. This page cannot confirm actual delivery.
-   */
   async send(payload) {
     if (!this.isConfigured()) return { status: 'not_configured' };
     if (navigator.onLine === false) return { status: 'offline' };
@@ -687,12 +569,10 @@ const NotificationService = {
     }
   },
 
-  /** Links that open the device's own messaging apps (needs a human tap; cannot be silent). */
   buildSmsLink(phone, body)      { return 'sms:' + phone + '?&body=' + encodeURIComponent(body); },
   buildWhatsAppLink(phone, body) { return 'https://wa.me/' + phone.replace(/\D/g, '') + '?text=' + encodeURIComponent(body); },
 };
 
-/* Human-readable wording for the activity log */
 const GPS_TEXT = {
   ok: 'Location obtained', denied: 'Permission denied', unavailable: 'Location unavailable',
   timeout: 'Timed out', unsupported: 'Not supported by this browser', insecure_context: 'Needs HTTPS or localhost',
@@ -710,11 +590,6 @@ const TRIGGER_TEXT = {
   code: 'Emergency code', timer: 'Check-in timer expired', 'timer-manual': 'Manual (timer screen)', retry: 'Automatic retry',
 };
 
-/* ==========================================================================
-   11. SETUP + CONFIGURATION FORMS (shared building blocks)
-   ========================================================================== */
-
-/** Gives every [data-id] a unique DOM id and links its label via [data-for]. */
 function assignIds(root, prefix) {
   $$('[data-id]', root).forEach((node) => { node.id = prefix + '-' + node.dataset.id; });
   $$('[data-for]', root).forEach((label) => { label.htmlFor = prefix + '-' + label.dataset.for; });
@@ -767,7 +642,7 @@ function refreshContactRows(section) {
   const rows = $$('[data-role="contact-row"]', section);
   rows.forEach((row, i) => {
     $('[data-role="contact-number"]', row).textContent = 'Contact ' + (i + 1);
-    $('[data-action="remove-contact"]', row).disabled = rows.length <= 1;   // at least one is required
+    $('[data-action="remove-contact"]', row).disabled = rows.length <= 1;
   });
   $('[data-action="add-contact"]', section).disabled = rows.length >= APP.MAX_CONTACTS;
 }
@@ -837,18 +712,11 @@ function bindSettingsForm(formId, mode) {
   });
 }
 
-/**
- * Validates every field in a settings form (setup or configuration), marking problems
- * inline with Bootstrap's validation styles.
- * Resolves to { valid, values, firstInvalid }.
- * In 'config' mode the code fields are optional: leave a pair empty to keep that code.
- */
 async function validateConfiguration(scope, mode) {
   clearAllErrors(scope);
   let firstInvalid = null;
   const fail = (input, message) => { setFieldError(input, message); if (!firstInvalid) firstInvalid = input; };
 
-  /* A. Trusted contacts */
   const contacts = [];
   const seenPhones = new Set();
   const rows = $$('[data-role="contact-row"]', scope);
@@ -873,7 +741,6 @@ async function validateConfiguration(scope, mode) {
     firstInvalid = firstInvalid || $('[data-action="add-contact"]', scope);
   }
 
-  /* B. Emergency services */
   const services = {};
   $$('[data-service]', scope).forEach((input) => {
     const number = normalizePhone(input.value);
@@ -882,12 +749,10 @@ async function validateConfiguration(scope, mode) {
     services[input.dataset.service] = number;
   });
 
-  /* C. Emergency message */
   const messageInput = $('[data-field="message"]', scope);
   const emergencyMessage = messageInput.value.trim();
   if (emergencyMessage.length < 5) fail(messageInput, 'Enter an emergency message (at least 5 characters).');
 
-  /* D. Secret codes */
   const required = mode === 'setup';
   const readPair = (codeField, confirmField, label) => {
     const codeInput = $('[data-field="' + codeField + '"]', scope);
@@ -909,7 +774,6 @@ async function validateConfiguration(scope, mode) {
   const configPair    = readPair('configCode', 'configCodeConfirm', 'Configuration Code');
   const newCodes = { emergency: emergencyPair.value, config: configPair.value };
 
-  // The two codes must stay different.
   if (newCodes.emergency && newCodes.config) {
     if (newCodes.emergency === newCodes.config) fail(configPair.input, 'Must be different from the Emergency Activation Code.');
   } else if (mode === 'config' && state.config) {
@@ -935,7 +799,6 @@ function wipeCodeFields(scope) {
   $$('[data-code-input]', scope).forEach((input) => { input.value = ''; input.type = 'password'; });
 }
 
-/** Setup submit: validate → hash codes → save → open the calculator. */
 async function saveInitialSetup(event) {
   event.preventDefault();
   const form = $('#setupForm');
@@ -979,7 +842,6 @@ async function saveInitialSetup(event) {
   }
 }
 
-/** Configuration submit: validate → apply changes → save → confirm inside the hidden screen. */
 async function saveConfigurationChanges(event) {
   event.preventDefault();
   const form = $('#configForm');
@@ -1035,12 +897,6 @@ async function saveConfigurationChanges(event) {
   }
 }
 
-/* ==========================================================================
-   12. SAFETY TOOLS: check-in timer, helplines, location test, manual send, log
-   ========================================================================== */
-
-/* ---- Check-in timer (local browser timer only) ---- */
-
 function persistTimer() {
   const t = state.timer;
   if (t.status === 'running' || t.status === 'expired') {
@@ -1075,25 +931,24 @@ function startCheckInTimer(minutes, autoAlert) {
 function stopCheckInTimer() {
   clearTimerHandles();
   state.timer = { status: 'safe', endsAt: 0, durationMs: 0, autoAlert: state.timer.autoAlert, autoAlertRan: false };
-  persistTimer();                       // clears stored timer
+  persistTimer();
   renderTimer();
 }
 
 function handleTimerExpired() {
   const t = state.timer;
   if (t.status !== 'running') return;
-  if (Date.now() < t.endsAt - 500) { scheduleTimer(); return; }   // fired early: re-arm
+  if (Date.now() < t.endsAt - 500) { scheduleTimer(); return; }
   clearTimerHandles();
   t.status = 'expired';
   if (t.autoAlert) {
     t.autoAlertRan = true;
-    activateEmergencyWorkflow('timer');     // silent, background
+    activateEmergencyWorkflow('timer');
   }
   persistTimer();
   renderTimer();
 }
 
-/** On page load / when the tab becomes visible again. */
 function syncTimer() {
   const t = state.timer;
   if (t.status === 'running' && t.endsAt <= Date.now()) handleTimerExpired();
@@ -1124,7 +979,7 @@ function formatCountdown(ms) {
 
 function renderTimer() {
   const t = state.timer;
-  const stateName = t.status;        // idle | running | expired | safe
+  const stateName = t.status;
   $$('[data-show-in]').forEach((node) => {
     node.classList.toggle('d-none', node.dataset.showIn.split(' ').indexOf(stateName) === -1);
   });
@@ -1137,8 +992,6 @@ function renderTimer() {
       : 'Automatic alerting was turned off for this check-in. Use the button below to run the alert workflow.';
   }
 }
-
-/* ---- Helplines, manual send, activity log, location ---- */
 
 function renderHelplines() {
   const list = $('#helplineList');
@@ -1217,7 +1070,7 @@ async function refreshLocationStatus() {
     try {
       const status = await navigator.permissions.query({ name: 'geolocation' });
       text = 'Location permission: ' + status.state + '.';
-    } catch (_) { /* keep default */ }
+    } catch (_) {  }
   }
   if (state.view === 'config') out.textContent = text;
 }
@@ -1227,7 +1080,7 @@ async function testLocationPermission() {
   const out = $('#locationStatus');
   button.disabled = true;
   out.textContent = 'Checking…';
-  const result = await getCurrentLocation();                  // coordinates are never displayed
+  const result = await getCurrentLocation();
   out.textContent = 'Result: ' + (GPS_TEXT[result.status] || result.status) + '.';
   button.disabled = false;
 }
@@ -1244,10 +1097,6 @@ function updateBackendNotice() {
   }
 }
 
-/* ==========================================================================
-   13. VIEWS & APP START-UP
-   ========================================================================== */
-
 function showView(name) {
   state.view = name;
   ['setup', 'calculator', 'config'].forEach((viewName) => {
@@ -1256,12 +1105,12 @@ function showView(name) {
     node.classList.toggle('d-none', !active);
     if (active) {
       node.classList.remove('view-enter');
-      void node.offsetWidth;                // restart the CSS animation
+      void node.offsetWidth;
       node.classList.add('view-enter');
     }
   });
   document.body.classList.toggle('is-calculator', name === 'calculator');
-  document.title = name === 'setup' ? 'Set up' : 'Calculator';   // config keeps the neutral title
+  document.title = name === 'setup' ? 'Set up' : 'Calculator';
   window.scrollTo(0, 0);
   if (name === 'calculator') { renderCalculator(); }
 }
@@ -1284,7 +1133,6 @@ function openSetupMode() {
   showView('setup');
 }
 
-/** Opens the hidden settings screen. Called ONLY after the Configuration Code matched. */
 function openConfigurationMode() {
   if (!state.config) return;
   clearConfigurationUI();
@@ -1306,7 +1154,6 @@ function openConfigurationMode() {
   refreshLocationStatus();
 }
 
-/** Removes sensitive information from the DOM so nothing lingers behind the calculator. */
 function clearConfigurationUI() {
   ['#cfgPaneContacts', '#cfgPaneServices', '#cfgPaneMessage', '#cfgPaneCodes',
    '#helplineList', '#manualList', '#activityList'].forEach((selector) => {
