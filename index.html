@@ -1,14 +1,383 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="styles.css">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Neutral title on purpose: the app presents itself as an ordinary calculator. -->
+  <title>Calculator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='5' width='20' height='7' rx='2' fill='%23777'/%3E%3Ccircle cx='10' cy='18' r='2.6' fill='%23ff9f0a'/%3E%3Ccircle cx='16' cy='18' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='22' cy='18' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='10' cy='25' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='16' cy='25' r='2.6' fill='%23ddd'/%3E%3Ccircle cx='22' cy='25' r='2.6' fill='%23ff9f0a'/%3E%3C/svg%3E">
+
+  <!-- Bootstrap 5.3.8 (official CDN). The calculator's own look lives in style.css and does not depend on it. -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
 </head>
-<body>
-    <script src="script.js" defer>
-        
-    </script>   
+<body class="is-calculator">
+
+  <noscript>
+    <div class="p-4 text-center">This calculator needs JavaScript to run.</div>
+  </noscript>
+
+  <main id="app">
+
+    <!-- =====================================================================
+         VIEW 1 — INITIAL SETUP (shown only until setup has been completed)
+         ===================================================================== -->
+    <section id="view-setup" class="view settings-view d-none" data-bs-theme="light" aria-labelledby="setupTitle">
+      <div class="settings-container">
+        <header class="text-center mb-4">
+          <div class="brand-mark mx-auto mb-3" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
+              <rect x="6" y="4" width="20" height="24" rx="4" stroke="currentColor" stroke-width="2"/>
+              <rect x="9.5" y="7.5" width="13" height="5" rx="1.5" fill="currentColor"/>
+              <circle cx="11" cy="18" r="1.6" fill="currentColor"/><circle cx="16" cy="18" r="1.6" fill="currentColor"/><circle cx="21" cy="18" r="1.6" fill="currentColor"/>
+              <circle cx="11" cy="23" r="1.6" fill="currentColor"/><circle cx="16" cy="23" r="1.6" fill="currentColor"/><circle cx="21" cy="23" r="1.6" fill="currentColor"/>
+            </svg>
+          </div>
+          <h1 id="setupTitle" class="h3 fw-bold mb-1">Set up Calc-U-Later</h1>
+          <p class="text-body-secondary mb-0">One-time private setup. Afterwards the app opens as an ordinary calculator.</p>
+        </header>
+
+        <div class="alert alert-warning small" role="note">
+          <strong>Prototype notice:</strong> settings are saved in this browser's localStorage, which is <em>not</em> encrypted.
+          Your secret codes are stored only as salted hashes, but contacts and your message can be read by anyone with access to this browser profile.
+        </div>
+
+        <form id="setupForm" novalidate>
+          <div id="setupSections"></div>
+          <div id="setupAlert" class="alert d-none" role="alert"></div>
+          <button type="submit" id="setupSubmit" class="btn btn-primary btn-lg w-100">Save and open calculator</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 2 — NORMAL CALCULATOR (the only thing a bystander ever sees)
+         ===================================================================== -->
+    <section id="view-calculator" class="view calc-view d-none" aria-label="Calculator">
+      <div class="calculator">
+        <div id="calcDisplay" class="calc-display" role="status" aria-live="polite">
+          <span id="calcOutput" class="calc-output">0</span>
+        </div>
+
+        <div id="calcKeys" class="calc-keys" role="group" aria-label="Calculator keys">
+          <button type="button" class="calc-key calc-key--fn" data-key="C" aria-label="Clear">C</button>
+          <button type="button" class="calc-key calc-key--fn" data-key="BACK" aria-label="Backspace">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>
+            </svg>
+          </button>
+          <button type="button" class="calc-key calc-key--fn" data-key="%" aria-label="Percent">%</button>
+          <button type="button" class="calc-key calc-key--op" data-key="/" aria-label="Divide">÷</button>
+
+          <button type="button" class="calc-key calc-key--digit" data-key="7">7</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="8">8</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="9">9</button>
+          <button type="button" class="calc-key calc-key--op" data-key="*" aria-label="Multiply">×</button>
+
+          <button type="button" class="calc-key calc-key--digit" data-key="4">4</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="5">5</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="6">6</button>
+          <button type="button" class="calc-key calc-key--op" data-key="-" aria-label="Subtract">−</button>
+
+          <button type="button" class="calc-key calc-key--digit" data-key="1">1</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="2">2</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="3">3</button>
+          <button type="button" class="calc-key calc-key--op" data-key="+" aria-label="Add">+</button>
+
+          <button type="button" class="calc-key calc-key--digit calc-key--zero" data-key="0">0</button>
+          <button type="button" class="calc-key calc-key--digit" data-key="." aria-label="Decimal point">.</button>
+          <button type="button" class="calc-key calc-key--op" data-key="=" aria-label="Equals">=</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 3 — HIDDEN CONFIGURATION / SAFETY INTERFACE
+         Reachable only by typing the Configuration Code + "=".
+         ===================================================================== -->
+    <section id="view-config" class="view settings-view d-none" data-bs-theme="light" aria-labelledby="configTitle">
+      <header class="config-header sticky-top">
+        <div class="settings-container d-flex align-items-center justify-content-between gap-2 py-2">
+          <h1 id="configTitle" class="h5 mb-0">Safety settings</h1>
+          <button type="button" id="quickExitBtn" class="btn btn-danger btn-sm fw-semibold px-3">Quick exit</button>
+        </div>
+      </header>
+
+      <div class="settings-container">
+        <ul class="nav nav-pills settings-tabs mb-3" id="configTabs" role="tablist">
+          <li class="nav-item" role="presentation"><button class="nav-link active" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#cfgPaneContacts">Contacts</button></li>
+          <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#cfgPaneServices">Services</button></li>
+          <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#cfgPaneMessage">Message</button></li>
+          <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#cfgPaneCodes">Codes</button></li>
+          <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#cfgPaneSafety">Safety tools</button></li>
+        </ul>
+
+        <form id="configForm" novalidate>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="cfgPaneContacts" role="tabpanel"></div>
+            <div class="tab-pane fade" id="cfgPaneServices" role="tabpanel"></div>
+            <div class="tab-pane fade" id="cfgPaneMessage" role="tabpanel"></div>
+            <div class="tab-pane fade" id="cfgPaneCodes" role="tabpanel"></div>
+
+            <!-- Safety tools: timer, helplines, location, manual send, activity -->
+            <div class="tab-pane fade" id="cfgPaneSafety" role="tabpanel">
+
+              <div id="backendNotice" class="alert alert-warning small" role="note"></div>
+
+              <div class="card settings-card mb-3" id="timerCard">
+                <div class="card-body">
+                  <h2 class="h5 card-title">Check-in timer</h2>
+                  <p class="small text-body-secondary">
+                    Start a timer before a risky journey or meeting and tap <strong>I'm safe</strong> before it ends.
+                    This is a <strong>local browser timer</strong>: it can be delayed or paused if the page is closed or the device suspends it.
+                    Reliable automatic notification when you miss a check-in needs a backend.
+                  </p>
+
+                  <div data-show-in="idle safe">
+                    <label class="form-label" for="timerDuration">Duration</label>
+                    <select id="timerDuration" class="form-select">
+                      <option value="1">1 minute (demo / testing)</option>
+                      <option value="10">10 minutes</option>
+                      <option value="20">20 minutes</option>
+                      <option value="30" selected>30 minutes</option>
+                      <option value="60">60 minutes</option>
+                    </select>
+                    <div class="form-check mt-3">
+                      <input class="form-check-input" type="checkbox" id="timerAutoAlert" checked>
+                      <label class="form-check-label small" for="timerAutoAlert">
+                        If time runs out, start the emergency alert workflow automatically
+                        (it only reaches contacts once a backend is connected).
+                      </label>
+                    </div>
+                    <button type="button" id="timerStartBtn" class="btn btn-primary w-100 mt-3">Start check-in</button>
+                  </div>
+
+                  <div data-show-in="safe" class="d-none">
+                    <div class="alert alert-success mt-3 mb-0" role="status">Marked safe. The timer has been stopped.</div>
+                  </div>
+
+                  <div data-show-in="running" class="d-none text-center">
+                    <div class="small text-body-secondary">Time remaining</div>
+                    <div id="timerReadout" class="timer-readout" aria-live="off">00:00</div>
+                    <button type="button" id="timerSafeBtn" class="btn btn-success btn-lg w-100">I'm safe</button>
+                  </div>
+
+                  <div data-show-in="expired" class="d-none">
+                    <div class="alert alert-danger mb-3" role="alert">
+                      <strong>Time's up.</strong> You did not check in.
+                      <span id="timerExpiredNote" class="d-block small mt-1"></span>
+                    </div>
+                    <div class="d-grid gap-2">
+                      <button type="button" id="timerSendAlertBtn" class="btn btn-danger">Run emergency alert workflow now</button>
+                      <button type="button" id="timerDismissBtn" class="btn btn-success">I'm safe — dismiss</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card settings-card mb-3">
+                <div class="card-body">
+                  <h2 class="h5 card-title">Emergency helplines</h2>
+                  <p class="small text-body-secondary mb-2">Tap <strong>Call</strong> to dial on devices that support phone calls.</p>
+                  <ul id="helplineList" class="list-group list-group-flush"></ul>
+                </div>
+              </div>
+
+              <div class="card settings-card mb-3">
+                <div class="card-body">
+                  <h2 class="h5 card-title">Location access</h2>
+                  <p class="small text-body-secondary">
+                    Location is requested only when an alert runs. A first-time permission prompt would be visible to others,
+                    so test it here and choose <em>Allow</em> in advance. Location needs HTTPS or localhost.
+                  </p>
+                  <p id="locationStatus" class="small mb-2" role="status"></p>
+                  <button type="button" id="locationTestBtn" class="btn btn-outline-primary btn-sm">Test location permission</button>
+                </div>
+              </div>
+
+              <div class="card settings-card mb-3">
+                <div class="card-body">
+                  <h2 class="h5 card-title">Send manually</h2>
+                  <p id="manualNote" class="small text-body-secondary"></p>
+                  <div id="manualList" class="vstack gap-2"></div>
+                </div>
+              </div>
+
+              <div class="card settings-card mb-3">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h2 class="h5 card-title mb-0">Alert activity</h2>
+                    <button type="button" id="activityClearBtn" class="btn btn-outline-secondary btn-sm">Clear log</button>
+                  </div>
+                  <p class="small text-body-secondary mt-2">
+                    Shows what the app actually did. It never records coordinates, contacts or codes, and it never claims a message was delivered.
+                  </p>
+                  <ul id="activityList" class="list-group list-group-flush"></ul>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="save-bar">
+            <div id="configAlert" class="alert d-none mb-2" role="alert"></div>
+            <button type="submit" id="configSaveBtn" class="btn btn-primary w-100">Save changes</button>
+            <div class="small text-body-secondary text-center mt-1">Unsaved changes are discarded on Quick exit.</div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =======================================================================
+       TEMPLATES — cloned by script.js into the setup form and the config tabs
+       ======================================================================= -->
+
+  <template id="tpl-section-contacts">
+    <div class="card settings-card mb-4" data-section="contacts">
+      <div class="card-body">
+        <h2 class="h5 card-title">Trusted emergency contacts</h2>
+        <p class="text-body-secondary small">
+          People who should be alerted. At least one is required. Include the country code, for example <code>+977 9800000000</code>.
+        </p>
+        <div class="vstack gap-3" data-role="contact-list"></div>
+        <div class="text-danger small mt-2 d-none" data-role="section-error" role="alert"></div>
+        <button type="button" class="btn btn-outline-primary mt-3" data-action="add-contact">+ Add another contact</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-contact-row">
+    <div class="contact-row border rounded-3 p-3" data-role="contact-row">
+      <div class="row g-2">
+        <div class="col-12 col-md-6">
+          <label class="form-label small mb-1" data-for="name">Name</label>
+          <input type="text" class="form-control" data-id="name" data-field="contact-name" maxlength="60" autocomplete="off" required>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small mb-1" data-for="phone">Phone (with country code)</label>
+          <input type="tel" inputmode="tel" class="form-control" data-id="phone" data-field="contact-phone" placeholder="+977 9800000000" autocomplete="off" required>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="col-12">
+          <label class="form-label small mb-1" data-for="rel">Relationship / description <span class="text-body-secondary">(optional)</span></label>
+          <input type="text" class="form-control" data-id="rel" data-field="contact-rel" maxlength="80" autocomplete="off" placeholder="e.g. Sister, neighbour">
+          <div class="invalid-feedback"></div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-2">
+        <span class="small text-body-secondary" data-role="contact-number">Contact</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-action="remove-contact">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-section-services">
+    <div class="card settings-card mb-4" data-section="services">
+      <div class="card-body">
+        <h2 class="h5 card-title">Emergency services</h2>
+        <p class="text-body-secondary small">
+          Pre-filled with Nepal's national numbers. These are kept separate from your trusted contacts. Edit them if your local numbers differ.
+        </p>
+        <div class="vstack gap-3">
+          <div>
+            <label class="form-label" data-for="police">Police <span class="text-body-secondary small">(Nepal default 100)</span></label>
+            <div class="input-group has-validation">
+              <input type="tel" inputmode="tel" class="form-control" data-id="police" data-service="police" autocomplete="off" required>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Police">Call</a>
+              <div class="invalid-feedback"></div>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" data-for="ambulance">Ambulance <span class="text-body-secondary small">(Nepal default 102)</span></label>
+            <div class="input-group has-validation">
+              <input type="tel" inputmode="tel" class="form-control" data-id="ambulance" data-service="ambulance" autocomplete="off" required>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Ambulance">Call</a>
+              <div class="invalid-feedback"></div>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" data-for="womenHelpline">Women's Helpline <span class="text-body-secondary small">(Nepal default 1145)</span></label>
+            <div class="input-group has-validation">
+              <input type="tel" inputmode="tel" class="form-control" data-id="womenHelpline" data-service="womenHelpline" autocomplete="off" required>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Women's Helpline">Call</a>
+              <div class="invalid-feedback"></div>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" data-for="childHelpline">Child Helpline <span class="text-body-secondary small">(Nepal default 1098)</span></label>
+            <div class="input-group has-validation">
+              <input type="tel" inputmode="tel" class="form-control" data-id="childHelpline" data-service="childHelpline" autocomplete="off" required>
+              <a class="btn btn-outline-success" data-role="call-link" aria-label="Call Child Helpline">Call</a>
+              <div class="invalid-feedback"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-section-message">
+    <div class="card settings-card mb-4" data-section="message">
+      <div class="card-body">
+        <h2 class="h5 card-title">Emergency message</h2>
+        <label class="form-label" data-for="message">Message sent to your trusted contacts</label>
+        <textarea class="form-control" rows="4" maxlength="500" data-id="message" data-field="message"
+                  placeholder="I need emergency assistance. Please contact me and check my location." required></textarea>
+        <div class="invalid-feedback"></div>
+        <div class="form-text">
+          When an alert runs, a map link with your current GPS position is appended automatically if location permission is available.
+        </div>
+        <button type="button" class="btn btn-link btn-sm px-0 mt-1" data-action="use-sample-message">Use the suggested message</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-section-codes">
+    <div class="card settings-card mb-4" data-section="codes">
+      <div class="card-body">
+        <h2 class="h5 card-title">Secret codes</h2>
+        <p class="text-body-secondary small" data-role="codes-hint"></p>
+        <div class="row g-4">
+          <div class="col-12 col-md-6">
+            <h3 class="h6">Emergency Activation Code</h3>
+            <p class="small text-body-secondary">Type it on the calculator and press <strong>=</strong> to silently start an alert. The calculator stays unchanged.</p>
+            <label class="form-label small mb-1" data-for="emergencyCode">Code</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input mb-2" data-id="emergencyCode" data-field="emergencyCode" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+            <div class="invalid-feedback"></div>
+            <label class="form-label small mb-1" data-for="emergencyCodeConfirm">Confirm code</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input" data-id="emergencyCodeConfirm" data-field="emergencyCodeConfirm" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+            <div class="invalid-feedback"></div>
+          </div>
+          <div class="col-12 col-md-6">
+            <h3 class="h6">Configuration Code</h3>
+            <p class="small text-body-secondary">Type it and press <strong>=</strong> to open this hidden settings screen. It never triggers an alert.</p>
+            <label class="form-label small mb-1" data-for="configCode">Code</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input mb-2" data-id="configCode" data-field="configCode" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+            <div class="invalid-feedback"></div>
+            <label class="form-label small mb-1" data-for="configCodeConfirm">Confirm code</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]*" class="form-control code-input" data-id="configCodeConfirm" data-field="configCodeConfirm" data-code-input maxlength="12" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+            <div class="invalid-feedback"></div>
+          </div>
+        </div>
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" data-id="showCodes" data-action="toggle-codes">
+          <label class="form-check-label" data-for="showCodes">Show codes</label>
+        </div>
+        <ul class="small text-body-secondary mt-3 mb-0 ps-3">
+          <li>Numbers only, 6 to 12 digits.</li>
+          <li>The two codes must be different, and not obvious (like 111111 or 123456).</li>
+          <li>Pick codes you will not type by accident in everyday calculations.</li>
+        </ul>
+      </div>
+    </div>
+  </template>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="script.js"></script>
 </body>
-</html>   
+</html>
